@@ -52,7 +52,8 @@ touch_get_coords(struct seat *seat, struct wlr_touch *touch, double x, double y,
 	 * This matches normal pointer/mouse behavior where the first click on
 	 * a surface closes a root/client menu.
 	 */
-	if (server.input_mode == LAB_INPUT_STATE_MENU) {
+	if (server.input_mode == LAB_INPUT_STATE_MENU
+			|| server.input_mode == LAB_INPUT_STATE_CYCLE) {
 		return NULL;
 	}
 

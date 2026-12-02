@@ -6,8 +6,11 @@
 #include <wlr/types/wlr_scene.h>
 #include <wlr/util/log.h>
 #include "common/mem.h"
+#include "labwc.h"
 #include "magnifier.h"
 #include "output.h"
+#include "plugin.h"
+#include "session-lock.h"
 
 struct wlr_surface *
 lab_wlr_surface_from_node(struct wlr_scene_node *node)
@@ -103,7 +106,10 @@ lab_wlr_scene_output_commit(struct wlr_scene_output *scene_output,
 	assert(state);
 	struct wlr_output *wlr_output = scene_output->output;
 	struct output *output = wlr_output->data;
+	bool locked = server.session_lock_manager
+		&& server.session_lock_manager->locked;
 	bool wants_magnification = output_wants_magnification(output);
+	bool plugin_wants_frame = !locked && plugin_output_needs_frame(output);
 
 	/*
 	 * FIXME: Regardless of wants_magnification, we are currently adding
@@ -111,11 +117,18 @@ lab_wlr_scene_output_commit(struct wlr_scene_output *scene_output,
 	 * rendering on every output commit and overloads CPU.
 	 * We also need to verify the necessity of wants_magnification.
 	 */
-	if (!wlr_scene_output_needs_frame(scene_output) && !wants_magnification) {
+	if (!wlr_scene_output_needs_frame(scene_output)
+			&& !wants_magnification && !plugin_wants_frame) {
 		return true;
 	}
 
-	if (!wlr_scene_output_build_state(scene_output, state, NULL)) {
+	bool rendered_by_plugin = false;
+	if (!locked && !magnifier_is_enabled()) {
+		rendered_by_plugin = plugin_output_render(scene_output, state);
+	}
+
+	if (!rendered_by_plugin
+			&& !wlr_scene_output_build_state(scene_output, state, NULL)) {
 		wlr_log(WLR_ERROR, "Failed to build output state for %s",
 			wlr_output->name);
 		return false;

@@ -23,6 +23,7 @@
 #include "menu/menu.h"
 #include "output.h"
 #include "placement.h"
+#include "plugin.h"
 #include "regions.h"
 #include "resize-indicator.h"
 #include "session-lock.h"
@@ -469,6 +470,7 @@ view_set_activated(struct view *view, bool activated)
 	}
 
 	wl_signal_emit_mutable(&view->events.activated, &activated);
+	plugin_notify_view_focus(view, activated);
 
 	if (rc.kb_layout_per_window) {
 		if (!activated) {
@@ -740,6 +742,7 @@ _minimize(struct view *view, bool minimized, bool *need_refocus)
 
 	view->minimized = minimized;
 	wl_signal_emit_mutable(&view->events.minimized, NULL);
+	plugin_notify_view_minimize(view, minimized);
 	view_update_visibility(view);
 
 	/*
@@ -2493,6 +2496,7 @@ view_destroy(struct view *view)
 {
 	assert(view);
 
+	plugin_notify_view_destroy(view);
 	wl_signal_emit_mutable(&view->events.destroy, NULL);
 	snap_constraints_invalidate(view);
 

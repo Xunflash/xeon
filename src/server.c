@@ -68,6 +68,7 @@
 #include "menu/menu.h"
 #include "output.h"
 #include "output-virtual.h"
+#include "plugin.h"
 #include "regions.h"
 #include "resize-indicator.h"
 #include "scaled-buffer/scaled-buffer.h"
@@ -121,6 +122,7 @@ reload_config_and_theme(void)
 	resize_indicator_reconfigure();
 	kde_server_decoration_update_default();
 	workspaces_reconfigure();
+	plugin_manager_reload();
 
 	wl_event_loop_add_idle(server.wl_event_loop, nag_show_callback, NULL);
 }
@@ -438,6 +440,7 @@ handle_renderer_lost(struct wl_listener *listener, void *data)
 	reload_config_and_theme();
 
 	magnifier_reset();
+	plugin_notify_renderer_lost();
 
 	wlr_allocator_destroy(old_allocator);
 	wlr_renderer_destroy(old_renderer);
@@ -866,6 +869,8 @@ server_start(void)
 	/* Potentially set up the initial fallback output */
 	output_virtual_update_fallback();
 
+	plugin_manager_init();
+
 	if (setenv("WAYLAND_DISPLAY", socket, true) < 0) {
 		wlr_log_errno(WLR_ERROR, "unable to set WAYLAND_DISPLAY");
 	} else {
@@ -876,6 +881,7 @@ server_start(void)
 void
 server_finish(void)
 {
+	plugin_manager_finish();
 #if HAVE_XWAYLAND
 	xwayland_server_finish();
 #endif

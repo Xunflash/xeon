@@ -3,6 +3,7 @@
 #include "view-impl-common.h"
 #include "foreign-toplevel/foreign.h"
 #include "labwc.h"
+#include "plugin.h"
 #include "view.h"
 #include "window-rules.h"
 
@@ -39,11 +40,13 @@ view_impl_map(struct view *view)
 
 	wlr_log(WLR_DEBUG, "[map] identifier=%s, title=%s",
 		view->app_id, view->title);
+	plugin_notify_view_map(view);
 }
 
 void
 view_impl_unmap(struct view *view)
 {
+	plugin_notify_view_unmap(view);
 	view_update_visibility(view);
 
 	/*
@@ -81,6 +84,7 @@ view_impl_apply_geometry(struct view *view, int w, int h)
 {
 	struct wlr_box *current = &view->current;
 	struct wlr_box *pending = &view->pending;
+	struct wlr_box old_geo = *current;
 
 	/*
 	 * Anchor right edge if resizing via left edge.
@@ -115,4 +119,17 @@ view_impl_apply_geometry(struct view *view, int w, int h)
 
 	current->width = w;
 	current->height = h;
+
+	if (view->mapped && !wlr_box_empty(&old_geo)
+			&& (old_geo.x != current->x || old_geo.y != current->y
+				|| old_geo.width != current->width
+				|| old_geo.height != current->height)) {
+		enum lab_plugin_geometry_reason reason = LAB_PLUGIN_GEO_RESIZE;
+		if (view->maximized != VIEW_AXIS_NONE) {
+			reason = LAB_PLUGIN_GEO_MAXIMIZE;
+		} else if (view_is_tiled(view)) {
+			reason = LAB_PLUGIN_GEO_TILE;
+		}
+		plugin_notify_view_geometry(view, &old_geo, current, reason);
+	}
 }

@@ -6,6 +6,7 @@
 #include "input/keyboard.h"
 #include "labwc.h"
 #include "output.h"
+#include "plugin.h"
 #include "regions.h"
 #include "resize-indicator.h"
 #include "view.h"
@@ -189,6 +190,7 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 	if (rc.window_edge_strength) {
 		edges_calculate_visibility(view);
 	}
+	plugin_notify_interactive_begin(view, mode);
 }
 
 bool
@@ -362,6 +364,7 @@ interactive_cancel(struct view *view)
 	overlay_finish(&server.seat);
 
 	resize_indicator_hide(view);
+	plugin_notify_interactive_end(view);
 
 	/* Restore keyboard/pointer focus */
 	seat_focus_override_end(&server.seat, /*restore_focus*/ true);

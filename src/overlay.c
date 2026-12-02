@@ -8,17 +8,26 @@
 #include "config/rcxml.h"
 #include "labwc.h"
 #include "output.h"
+#include "plugin.h"
 #include "regions.h"
 #include "theme.h"
 #include "view.h"
 
 static void
 show_overlay(struct seat *seat, struct theme_snapping_overlay *overlay_theme,
-		struct wlr_box *box)
+		struct wlr_box *box, bool is_region)
 {
 	struct view *view = server.grabbed_view;
 	assert(view);
 	assert(!seat->overlay.rect);
+
+	struct output *output = seat->overlay.active.output;
+	if (!output) {
+		output = output_nearest_to_cursor();
+	}
+	if (plugin_overlay_show(seat, output, box, is_region)) {
+		return;
+	}
 
 	struct lab_scene_rect_options opts = {
 		.width = box->width,
@@ -70,7 +79,8 @@ show_region_overlay(struct seat *seat, struct region *region)
 	seat->overlay.active.region = region;
 
 	struct wlr_box geo = view_get_region_snap_box(NULL, region);
-	show_overlay(seat, &rc.theme->snapping_overlay_region, &geo);
+	show_overlay(seat, &rc.theme->snapping_overlay_region, &geo,
+		/*is_region*/ true);
 }
 
 static struct wlr_box
@@ -91,7 +101,8 @@ handle_edge_overlay_timeout(void *data)
 		&& seat->overlay.active.output);
 	struct wlr_box box = get_edge_snap_box(seat->overlay.active.edge,
 		seat->overlay.active.output);
-	show_overlay(seat, &rc.theme->snapping_overlay_edge, &box);
+	show_overlay(seat, &rc.theme->snapping_overlay_edge, &box,
+		/*is_region*/ false);
 	return 0;
 }
 
@@ -172,6 +183,7 @@ overlay_update(struct seat *seat)
 void
 overlay_finish(struct seat *seat)
 {
+	plugin_overlay_hide(seat);
 	if (seat->overlay.rect) {
 		wlr_scene_node_destroy(&seat->overlay.rect->tree->node);
 	}

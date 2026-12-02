@@ -13,6 +13,7 @@
 #include "labwc.h"
 #include "node.h"
 #include "output.h"
+#include "plugin.h"
 #include "scaled-buffer/scaled-font-buffer.h"
 #include "scaled-buffer/scaled-icon-buffer.h"
 #include "ssd.h"
@@ -202,6 +203,10 @@ cycle_finish(bool switch_focus)
 	}
 
 	struct view *selected_view = server.cycle.selected_view;
+	bool plugin_handled = server.cycle.plugin_handled;
+	if (plugin_handled) {
+		plugin_cycle_finish(switch_focus);
+	}
 	destroy_cycle();
 
 	seat_focus_override_end(&server.seat, /*restore_focus*/ !switch_focus);
@@ -423,6 +428,11 @@ init_cycle(struct cycle_filter filter)
 	}
 	server.cycle.filter = filter;
 
+	if (plugin_cycle_begin()) {
+		server.cycle.plugin_handled = true;
+		return true;
+	}
+
 	if (rc.window_switcher.osd.show) {
 		/* Create OSD */
 		uint64_t osd_outputs = get_outputs_by_filter(rc.window_switcher.osd.output_filter);
@@ -455,6 +465,11 @@ static void
 update_cycle(void)
 {
 	struct cycle_state *cycle = &server.cycle;
+
+	if (cycle->plugin_handled) {
+		plugin_cycle_update();
+		return;
+	}
 
 	if (rc.window_switcher.osd.show) {
 		struct cycle_osd_output *osd_output;

@@ -34,6 +34,7 @@
 #include "node.h"
 #include "output-state.h"
 #include "output-virtual.h"
+#include "plugin.h"
 #include "regions.h"
 #include "session-lock.h"
 #include "view.h"
@@ -285,6 +286,7 @@ static void
 handle_output_destroy(struct wl_listener *listener, void *data)
 {
 	struct output *output = wl_container_of(listener, output, destroy);
+	plugin_notify_output_destroy(output);
 	struct seat *seat = &server.seat;
 	regions_evacuate_output(output);
 	regions_destroy(seat, &output->regions);

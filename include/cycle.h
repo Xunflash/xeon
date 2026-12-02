@@ -61,6 +61,7 @@ struct cycle_state {
 	struct wlr_scene_node *preview_dummy;
 	struct lab_scene_rect *preview_outline;
 	struct cycle_filter filter;
+	bool plugin_handled;
 };
 
 struct cycle_osd_output {

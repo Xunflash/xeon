@@ -32,6 +32,7 @@
 #include "config/touch.h"
 #include "cycle.h"
 #include "labwc.h"
+#include "plugin.h"
 #include "regions.h"
 #include "ssd.h"
 #include "translate.h"
@@ -1129,6 +1130,77 @@ set_hdr_mode(const char *str, enum render_bit_depth *variable)
 	}
 }
 
+static void
+fill_plugin(xmlNode *node)
+{
+	struct lab_plugin_config *plugin = znew(*plugin);
+	plugin->enabled = true;
+	wl_list_init(&plugin->options);
+	wl_list_append(&rc.plugins, &plugin->link);
+
+	xmlNode *child;
+	char *key, *content;
+	LAB_XML_FOR_EACH(node, child, key, content) {
+		if (!strcasecmp(key, "name")) {
+			xstrdup_replace(plugin->name, content);
+		} else if (!strcasecmp(key, "path")) {
+			xstrdup_replace(plugin->path, content);
+		} else if (!strcasecmp(key, "enabled")) {
+			set_bool(content, &plugin->enabled);
+		} else if (!strcasecmp(key, "option")) {
+			char *opt_key = NULL;
+			char *opt_val = NULL;
+			xmlNode *sub;
+			char *sk, *sc;
+			LAB_XML_FOR_EACH(child, sub, sk, sc) {
+				if (!strcasecmp(sk, "name") || !strcasecmp(sk, "key")) {
+					xstrdup_replace(opt_key, sc);
+				} else if (!strcasecmp(sk, "value")) {
+					xstrdup_replace(opt_val, sc);
+				}
+			}
+			if (!opt_val) {
+				for (xmlNode *t = child->children; t; t = t->next) {
+					const char *txt = (const char *)t->content;
+					if (t->type == XML_TEXT_NODE && txt
+							&& !str_space_only(txt)) {
+						opt_val = xstrdup(txt);
+						break;
+					}
+				}
+			}
+			if (opt_key && opt_val) {
+				struct lab_plugin_option *opt = znew(*opt);
+				opt->key = opt_key;
+				opt->value = opt_val;
+				wl_list_append(&plugin->options, &opt->link);
+			} else {
+				zfree(opt_key);
+				zfree(opt_val);
+			}
+		} else if (content) {
+			struct lab_plugin_option *opt = znew(*opt);
+			opt->key = xstrdup(key);
+			opt->value = xstrdup(content);
+			wl_list_append(&plugin->options, &opt->link);
+		}
+	}
+}
+
+static void
+fill_plugins(xmlNode *node)
+{
+	xmlNode *child;
+	char *key, *content;
+	LAB_XML_FOR_EACH(node, child, key, content) {
+		if (!strcasecmp(key, "enabled")) {
+			set_bool(content, &rc.plugins_enabled);
+		} else if (!strcasecmp(key, "plugin")) {
+			fill_plugin(child);
+		}
+	}
+}
+
 /* Returns true if the node's children should also be traversed */
 static bool
 entry(xmlNode *node, char *nodename, char *content)
@@ -1157,6 +1229,8 @@ entry(xmlNode *node, char *nodename, char *content)
 		fill_window_switcher_fields(node);
 	} else if (!strcasecmp(nodename, "windowRules")) {
 		fill_window_rules(node);
+	} else if (!strcasecmp(nodename, "plugins")) {
+		fill_plugins(node);
 	} else if (!strcasecmp(nodename, "font.theme")) {
 		fill_font(node);
 	} else if (!strcasecmp(nodename, "map.tablet")) {
@@ -1563,6 +1637,7 @@ rcxml_init(void)
 		wl_list_init(&rc.window_switcher.osd.fields);
 		wl_list_init(&rc.window_rules);
 		wl_list_init(&rc.touch_configs);
+		wl_list_init(&rc.plugins);
 	}
 	has_run = true;
 
@@ -1657,6 +1732,8 @@ rcxml_init(void)
 	rc.mag_scale = 2.0;
 	rc.mag_increment = 0.2;
 	rc.mag_filter = true;
+
+	rc.plugins_enabled = true;
 }
 
 static void
@@ -2175,6 +2252,12 @@ rcxml_finish(void)
 	struct window_rule *rule, *rule_tmp;
 	wl_list_for_each_safe(rule, rule_tmp, &rc.window_rules, link) {
 		rule_destroy(rule);
+	}
+
+	struct lab_plugin_config *plugin, *plugin_tmp;
+	wl_list_for_each_safe(plugin, plugin_tmp, &rc.plugins, link) {
+		wl_list_remove(&plugin->link);
+		plugin_config_free(plugin);
 	}
 
 	/* Reset state vars for starting fresh when Reload is triggered */

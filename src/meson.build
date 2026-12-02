@@ -16,6 +16,7 @@ labwc_sources = files(
   'output-virtual.c',
   'overlay.c',
   'placement.c',
+  'plugin.c',
   'regions.c',
   'resistance.c',
   'resize-outlines.c',

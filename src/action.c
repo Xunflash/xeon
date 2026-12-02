@@ -28,6 +28,7 @@
 #include "menu/menu.h"
 #include "output.h"
 #include "output-virtual.h"
+#include "plugin.h"
 #include "regions.h"
 #include "show-desktop.h"
 #include "ssd.h"
@@ -88,6 +89,7 @@ struct action_arg_list {
 	X(NEXT_WINDOW_IMMEDIATE, "NextWindowImmediate") \
 	X(PREVIOUS_WINDOW_IMMEDIATE, "PreviousWindowImmediate") \
 	X(RECONFIGURE, "Reconfigure") \
+	X(RELOAD_PLUGINS, "ReloadPlugins") \
 	X(SHOW_MENU, "ShowMenu") \
 	X(TOGGLE_MAXIMIZE, "ToggleMaximize") \
 	X(MAXIMIZE, "Maximize") \
@@ -1177,6 +1179,9 @@ run_action(struct view *view, struct action *action,
 	}
 	case ACTION_TYPE_RECONFIGURE:
 		kill(getpid(), SIGHUP);
+		break;
+	case ACTION_TYPE_RELOAD_PLUGINS:
+		plugin_manager_reload();
 		break;
 	case ACTION_TYPE_SHOW_MENU:
 		show_menu(view, ctx,

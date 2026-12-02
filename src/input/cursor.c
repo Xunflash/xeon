@@ -32,6 +32,7 @@
 #include "layers.h"
 #include "menu/menu.h"
 #include "output.h"
+#include "plugin.h"
 #include "resistance.h"
 #include "resize-outlines.h"
 #include "ssd.h"
@@ -304,6 +305,8 @@ process_cursor_move(uint32_t time)
 	resistance_move_apply(view, &x, &y);
 
 	view_move(view, x, y);
+	plugin_notify_interactive_motion(view, LAB_INPUT_STATE_MOVE,
+		server.seat.cursor->x, server.seat.cursor->y);
 	overlay_update(&server.seat);
 }
 
@@ -632,6 +635,11 @@ cursor_process_motion(uint32_t time, double *sx, double *sy)
 		return false;
 	} else if (server.input_mode == LAB_INPUT_STATE_RESIZE) {
 		process_cursor_resize(time);
+		return false;
+	} else if (server.input_mode == LAB_INPUT_STATE_CYCLE
+			&& plugin_cycle_pointer_motion(
+				server.seat.cursor->x, server.seat.cursor->y)) {
+		cursor_set(&server.seat, LAB_CURSOR_DEFAULT);
 		return false;
 	}
 
@@ -1191,6 +1199,12 @@ cursor_process_button_press(struct seat *seat, uint32_t button, uint32_t time_ms
 		lab_set_add(&seat->bound_buttons, button);
 		return false;
 	}
+	if (server.input_mode == LAB_INPUT_STATE_CYCLE
+			&& plugin_cycle_pointer_button(seat->cursor->x,
+				seat->cursor->y, button, /*pressed*/ true)) {
+		lab_set_add(&seat->bound_buttons, button);
+		return false;
+	}
 
 	/*
 	 * On press, set focus to a non-view surface that wants it.
@@ -1263,6 +1277,10 @@ cursor_process_button_release(struct seat *seat, uint32_t button,
 		return notify;
 	}
 	if (server.input_mode == LAB_INPUT_STATE_CYCLE) {
+		if (plugin_cycle_pointer_button(seat->cursor->x,
+				seat->cursor->y, button, /*pressed*/ false)) {
+			return notify;
+		}
 		if (ctx.type == LAB_NODE_CYCLE_OSD_ITEM) {
 			cycle_on_cursor_release(ctx.node);
 		}

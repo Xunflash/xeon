@@ -222,6 +222,10 @@ struct rcxml {
 	float mag_scale;
 	float mag_increment;
 	bool mag_filter;
+
+	/* Plugins */
+	bool plugins_enabled;
+	struct wl_list plugins; /* struct lab_plugin_config.link */
 };
 
 /* defined in main.c */
