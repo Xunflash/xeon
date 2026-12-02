@@ -1,70 +1,55 @@
 name: Bug Report
-description: File a bug report
-labels: [ "bug " ]
+description: Report a bug or visual/performance regression in Xeon
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: >
-        Thanks for taking the time to fill out this bug report.
-        This form is for bug reports only.
-        Questions and feature requests are part of Discussions.
-        Wrap text output and commands with triple backticks (```) for proper formatting.
+        Thanks for reporting an issue in Xeon! Please fill out the details below
+        and wrap terminal output or configs in triple backticks.
   - id: description
     type: textarea
     attributes:
       label: Problem description
-      description: A clear and concise description of what the bug is
-      placeholder: I hit enter and my computer hacked the Gibson
+      description: Clear and concise description of what happened
     validations:
       required: true
   - id: steps
     type: textarea
     attributes:
       label: Steps to reproduce
-      description: Clear steps to reproduce the bug
+      description: Minimal steps to reproduce the issue
       placeholder: |
-        1. Launch labwc with a default configuration on multiple displays.
-        2. Launch a terminal on each output, etc, etc.
-        Expected behavior: Foo.
-        Actual behavior: Bar.
+        1. Start xeon with WLR_RENDERER=vulkan
+        2. Enable <plugin name="fx" enabled="yes"> in ~/.config/xeon/rc.xml
+        3. ...
+        Expected: ...
+        Actual: ...
     validations:
       required: true
-  - id: labwc_source
-    type: dropdown
-    attributes:
-      label: labwc build source
-      description: labwc build source (binary, local, etc)
-      options:
-        - Release
-        - Local build
-    validations:
-      required: true
-  - id: labwc_version
+  - id: version
     type: input
     attributes:
-      label: labwc version
-      description: labwc version or commit sha (run `labwc -v` to find out)
-      placeholder: 0.8.1
+      label: Xeon version
+      description: Output of `xeon --version`
+      placeholder: xeon 0.1.0 (based on labwc 0.20.3; ...) wlroots-0.20.x
     validations:
       required: true
-  - id: labwc_environment
-    type: dropdown
+  - id: environment
+    type: textarea
     attributes:
-      label: labwc environment
-      description: How is labwc being run
-      options:
-        - From a TTY or some display manager like lightdm
-        - Nested on Wayland
-        - Nested on X.Org Server
-        - With Virtualisation (VirtualBox)
-        - With Virtualisation (Qemu)
-        - Not Applicable
-        - I do not know what all that means
+      label: System & GPU environment
+      description: Distribution, GPU/Mesa driver, refresh rate, scale, and whether libxeon-fx.so is enabled
+      placeholder: |
+        - Distro:
+        - GPU / Mesa version:
+        - Renderer (WLR_RENDERER): vulkan
+        - Display (resolution / Hz / scale):
+        - Plugins enabled: fx
     validations:
       required: true
-  - id: distribution
-    type: input
+  - id: logs
+    type: textarea
     attributes:
-      label: Distribution
-      description: Distribution
-      placeholder: Void Linux
+      label: Logs / Config snippet
+      description: Relevant `xeon -d` logs, `XEON_FX_PROFILE=1` output, or `<plugins>` rc.xml snippet

@@ -25,6 +25,14 @@ static struct dir config_dirs[] = {
 	{
 		.prefix = "XDG_CONFIG_HOME",
 		.default_prefix = "$HOME/.config",
+		.path = "xeon"
+	}, {
+		.prefix = "XDG_CONFIG_DIRS",
+		.default_prefix = "/etc/xdg",
+		.path = "xeon",
+	}, {
+		.prefix = "XDG_CONFIG_HOME",
+		.default_prefix = "$HOME/.config",
 		.path = "labwc"
 	}, {
 		.prefix = "XDG_CONFIG_DIRS",
@@ -80,6 +88,14 @@ build_config_path(struct ctx *ctx, char *prefix, const char *path)
 }
 
 static void
+build_theme_path_xeon(struct ctx *ctx, char *prefix, const char *path)
+{
+	assert(prefix);
+	snprintf(ctx->buf, ctx->len, "%s/%s/%s/xeon/%s", prefix, path,
+		ctx->theme_name, ctx->filename);
+}
+
+static void
 build_theme_path_labwc(struct ctx *ctx, char *prefix, const char *path)
 {
 	assert(prefix);
@@ -98,7 +114,10 @@ build_theme_path_openbox(struct ctx *ctx, char *prefix, const char *path)
 static void
 find_dir(struct ctx *ctx)
 {
-	char *debug = getenv("LABWC_DEBUG_DIR_CONFIG_AND_THEME");
+	char *debug = getenv("XEON_DEBUG_DIR_CONFIG_AND_THEME");
+	if (!debug) {
+		debug = getenv("LABWC_DEBUG_DIR_CONFIG_AND_THEME");
+	}
 
 	struct buf prefix = BUF_INIT;
 	for (int i = 0; ctx->dirs[i].path; i++) {
@@ -182,7 +201,7 @@ paths_theme_create(struct wl_list *paths, const char *theme_name,
 	static char buf[4096] = { 0 };
 	wl_list_init(paths);
 	struct ctx ctx = {
-		.build_path_fn = build_theme_path_labwc,
+		.build_path_fn = build_theme_path_xeon,
 		.filename = filename,
 		.buf = buf,
 		.len = sizeof(buf),
@@ -190,6 +209,9 @@ paths_theme_create(struct wl_list *paths, const char *theme_name,
 		.theme_name = theme_name,
 		.list = paths,
 	};
+	find_dir(&ctx);
+
+	ctx.build_path_fn = build_theme_path_labwc;
 	find_dir(&ctx);
 
 	ctx.build_path_fn = build_theme_path_openbox;

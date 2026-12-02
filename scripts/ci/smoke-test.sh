@@ -5,13 +5,13 @@
 : ${LABWC_EXPECT_RETURNCODE:=0}
 : ${LABWC_VERBOSE:=0}
 
-if ! test -x "$1/labwc"; then
-	echo "$1/labwc not found"
+if ! test -x "$1/xeon"; then
+	echo "$1/xeon not found"
 	exit 1
 fi
 
 args=(
-	"$1/labwc"
+	"$1/xeon"
 	-C scripts/ci
 	-d
 )
@@ -68,7 +68,7 @@ for((i=1; i<=LABWC_RUNS; i++)); do
 	fi
 done
 
-echo "labwc terminated with return code $ret"
+echo "xeon terminated with return code $ret"
 if test $ret -eq $LABWC_EXPECT_RETURNCODE; then
 	exit 0;
 else

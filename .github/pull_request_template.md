@@ -1,23 +1,15 @@
-<!--
-  # Thank you for contributing! Please fill out this form to give reviewers the
-  # necessary context. You can delete or ignore sections that are completely
-  # irrelevant to your changes.
--->
+## Summary
 
-## Description
+Describe the changes in this pull request and why they are needed.
 
-Please include a summary of the changes, the motivation behind them, and any
-related context.
+## Testing
 
-## How has it been tested?
-
-Please describe the tests that you ran to verify your changes. Provide
-instructions so we can reproduce.
+Describe how the changes were tested (unit tests, headless Vulkan smoke test, live desktop session, `XEON_FX_PROFILE=1`, etc.).
 
 ## Checklist
 
-- [ ] The contribution does not contain any [AI-generated content]
-- [ ] The contribution is consistent with our [philosophy]
-
-[AI-generated content]: https://github.com/labwc/labwc/blob/master/CONTRIBUTING.md#use-of-ai-generated-content
-[philosophy]: https://labwc.github.io/labwc-philosophy.7.html
+- [ ] Builds cleanly with `--werror` (both `xeon` and `libxeon-fx.so`)
+- [ ] `./scripts/check` and `./scripts/find-banned.sh` pass with no errors
+- [ ] `meson test` passes
+- [ ] New/updated options or hooks are documented in `docs/PLUGINS.md` (if applicable)
+- [ ] New source files include `SPDX-License-Identifier: GPL-2.0-only`

@@ -22,7 +22,18 @@ run_checks () {
 	find src/ include/ clients/ t/ \( -name "*.c" -o -name "*.h" \) -type f -print0 |
 	nice xargs -0 --max-args 16 --max-procs $(nproc) \
 		scripts/checkpatch.pl --terse --no-tree --strict --file
-	return $?
+	ret=$?
+	if [ -d plugins ]; then
+		find plugins/ \( -name "*.c" -o -name "*.h" \) -type f -print0 |
+		nice xargs -0 --max-args 16 --max-procs $(nproc) \
+			scripts/checkpatch.pl --terse --no-tree --strict --ignore CAMELCASE --file
+		plug_ret=$?
+		rm -f .checkpatch-camelcase.git.*
+		if [ "$plug_ret" -ne 0 ]; then
+			ret=$plug_ret
+		fi
+	fi
+	return $ret
 }
 
 main () {

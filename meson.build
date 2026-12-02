@@ -1,7 +1,7 @@
 project(
-  'labwc',
+  'xeon',
   'c',
-  version: '0.20.3',
+  version: '0.1.0',
   license: 'GPL-2.0-only',
   meson_version: '>=0.59.0',
   default_options: [
@@ -43,12 +43,15 @@ add_project_arguments(cc.get_supported_arguments([
 version='"@0@"'.format(meson.project_version())
 git = find_program('git', native: true, required: false)
 if git.found()
-  git_commit = run_command([git, 'describe', '--dirty'], check: false)
+  git_commit = run_command([git, 'describe', '--match', 'v*', '--dirty'], check: false)
   if git_commit.returncode() == 0
     version = '"@0@"'.format(git_commit.stdout().strip())
   endif
 endif
-add_project_arguments('-DLABWC_VERSION=@0@'.format(version), language: 'c')
+add_project_arguments('-DXEON_VERSION=@0@'.format(version), language: 'c')
+add_project_arguments('-DLABWC_VERSION="0.20.3"', language: 'c')
+plugin_dir = get_option('prefix') / get_option('libdir') / 'xeon' / 'plugins'
+add_project_arguments('-DXEON_PLUGIN_DIR="@0@"'.format(plugin_dir), language: 'c')
 
 wlroots = dependency(
   'wlroots-0.20',
@@ -74,6 +77,7 @@ pangocairo = dependency('pangocairo')
 input = dependency('libinput', version: '>=1.26', required: wlroots.get_variable('have_libinput_backend') == 'true')
 pixman = dependency('pixman-1')
 math = cc.find_library('m')
+dl = cc.find_library('dl', required: false)
 png = dependency('libpng')
 svg = dependency('librsvg-2.0', version: '>=2.46', required: false)
 sfdo_basedir = dependency(
@@ -173,6 +177,7 @@ labwc_deps = [
   input,
   pixman,
   math,
+  dl,
   png,
 ]
 if have_rsvg
@@ -204,25 +209,29 @@ executable(
   include_directories: [labwc_inc],
   dependencies: labwc_deps,
   install: true,
+  export_dynamic: true,
   link_args: link_args,
 )
 
-install_data('data/labwc.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
+if not get_option('plugins').disabled()
+  subdir('plugins')
+endif
 
-install_data('data/labwc-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
+install_data('data/xeon.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
 
-# Install labwc-session.target so that systemd user services with
+install_data('data/xeon-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
+
+# Install xeon-session.target so that systemd user services with
 # WantedBy=graphical-session.target can be started and stopped in sync
-# with a labwc session (see labwc(1) SESSION MANAGEMENT for the opt-in
-# autostart/shutdown snippet).
+# with a xeon session.
 systemd_feat = get_option('systemd-session')
 systemd = dependency('systemd', required: systemd_feat)
 if systemd.found()
-  install_data('data/labwc-session.target',
+  install_data('data/xeon-session.target',
     install_dir: systemd.get_variable('systemduserunitdir'))
 endif
 
-icons = ['labwc-symbolic.svg', 'labwc.svg']
+icons = ['xeon-symbolic.svg', 'xeon.svg']
 foreach icon : icons
   icon_path = join_paths('data', icon)
   install_data(icon_path, install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps')

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <path fill="#ffffff" d="M 56 48 L 100 48 L 200 208 L 156 208 Z"/>
+  <path fill="#ffffff" fill-opacity="0.72" d="M 200 48 L 156 48 L 56 208 L 100 208 Z"/>
+</svg>

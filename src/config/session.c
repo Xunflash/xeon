@@ -32,6 +32,8 @@ static const char * const env_vars[] = {
 	"XCURSOR_SIZE",
 	"XCURSOR_THEME",
 	"XDG_SESSION_TYPE",
+	"XEON_PID",
+	"XEON_VER",
 	"LABWC_PID",
 	"LABWC_VER",
 	NULL
@@ -192,8 +194,12 @@ backend_check_drm(struct wlr_backend *backend, void *is_drm)
 static bool
 should_update_activation(void)
 {
-	static const char *act_env = "LABWC_UPDATE_ACTIVATION_ENV";
+	const char *act_env = "XEON_UPDATE_ACTIVATION_ENV";
 	char *env = getenv(act_env);
+	if (!env) {
+		act_env = "LABWC_UPDATE_ACTIVATION_ENV";
+		env = getenv(act_env);
+	}
 	if (env) {
 		/* Respect any valid preference from the environment */
 		int enabled = parse_bool(env, -1);
@@ -269,7 +275,7 @@ session_environment_init(void)
 	 * May be overridden either by already having a value set or by the user
 	 * supplied environment file.
 	 */
-	setenv("XDG_CURRENT_DESKTOP", "labwc:wlroots", 0);
+	setenv("XDG_CURRENT_DESKTOP", "xeon:wlroots", 0);
 
 	/*
 	 * Set default for _JAVA_AWT_WM_NONREPARENTING so that Java applications

@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  codestyle:
+    name: Code Style & Static Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run checkpatch and banned-function checks
+        run: |
+          ./scripts/check
+          make -C scripts/helper
+          ./scripts/find-banned.sh
+
+  build-arch:
+    name: Build & Test (Arch Linux)
+    needs: codestyle
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm git meson ninja clang wlroots0.20 libdrm \
+            libinput wayland-protocols cairo pango libxml2 xorg-xwayland \
+            librsvg libdisplay-info gdb ttf-dejavu foot libsfdo cmocka \
+            scdoc vulkan-headers vulkan-icd-loader shaderc
+
+      - name: Build with GCC (with Vulkan FX plugin & tests)
+        run: |
+          CC=gcc meson setup build-gcc -Dxwayland=enabled -Dplugins=enabled \
+            -Dtest=enabled --werror
+          meson compile -C build-gcc
+          test -x build-gcc/xeon
+          test -f build-gcc/plugins/fx/libxeon-fx.so
+          ./build-gcc/xeon --version
+          meson test -C build-gcc --print-errorlogs
+
+      - name: Build with Clang (release + Vulkan FX plugin)
+        run: |
+          CC=clang meson setup build-clang -Dxwayland=enabled -Dplugins=enabled \
+            -Dbuildtype=release --werror
+          meson compile -C build-clang
+          test -x build-clang/xeon
+          test -f build-clang/plugins/fx/libxeon-fx.so
+
+      - name: Build without plugins
+        run: |
+          CC=gcc meson setup build-no-plugins -Dxwayland=disabled \
+            -Dplugins=disabled --werror
+          meson compile -C build-no-plugins
+          test -x build-no-plugins/xeon
+
+      - name: Headless runtime smoke test
+        run: |
+          CC=gcc meson setup build-ubsan -Dxwayland=enabled -Dplugins=enabled \
+            -Db_sanitize=undefined --werror
+          meson compile -C build-ubsan
+          scripts/ci/smoke-test.sh build-ubsan

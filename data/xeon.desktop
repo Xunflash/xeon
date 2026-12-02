@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Xeon
+Comment=A Vulkan-accelerated Wayland stacking compositor
+Exec=xeon
+Icon=xeon
+Type=Application
+DesktopNames=xeon;wlroots

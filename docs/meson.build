@@ -2,13 +2,7 @@ scdoc = find_program('scdoc', required: get_option('man-pages'))
 
 if scdoc.found()
   manpages = [
-    'labwc.1',
-    'labwc-actions.5',
-    'labwc-config.5',
-    'labwc-menu.5',
-    'labwc-theme.5',
-    'labwc-philosophy.7',
-    'labnag.1',
+    'xeon.1',
   ]
   foreach manpage : manpages
     markdown = manpage + '.scd'
@@ -30,6 +24,7 @@ install_data(
     'autostart',
     'environment',
     'menu.xml',
+    'PLUGINS.md',
     'README',
     'shutdown',
     'themerc',
