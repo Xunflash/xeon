@@ -3,28 +3,43 @@
 # Build a native .deb package for Xeon on Debian Testing / Ubuntu 26.04+.
 set -euo pipefail
 
-VERSION="${1:?usage: build-deb.sh <version> <distro-tag> <out-dir>}"
-DISTRO_TAG="${2:?usage: build-deb.sh <version> <distro-tag> <out-dir>}"
-OUT_DIR="${3:?usage: build-deb.sh <version> <distro-tag> <out-dir>}"
+VERSION="${1:?usage: build-deb.sh <version> <distro-tag> <out-dir> [--bundle-wlroots]}"
+DISTRO_TAG="${2:?usage: build-deb.sh <version> <distro-tag> <out-dir> [--bundle-wlroots]}"
+OUT_DIR="${3:?usage: build-deb.sh <version> <distro-tag> <out-dir> [--bundle-wlroots]}"
+BUNDLE_WLR="${4:-}"
 
 # Strip leading 'v' from tag if present
 DEB_VER="${VERSION#v}"
 DEB_ARCH="$(dpkg --print-architecture)"
+MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
 BUILD_DIR="build-deb-${DISTRO_TAG}-${DEB_ARCH}"
 STAGE_DIR="$(mktemp -d)"
 chmod 0755 "$STAGE_DIR"
 trap 'rm -rf "$STAGE_DIR" debian' EXIT
 
-rm -rf "$BUILD_DIR"
-meson setup "$BUILD_DIR" \
-  --prefix=/usr \
-  --buildtype=release \
-  -Dxwayland=enabled \
-  -Dplugins=enabled \
-  -Dlabnag=disabled \
-  -Dman-pages=enabled \
-  -Dnls=enabled \
+MESON_ARGS=(
+  --prefix=/usr
+  --buildtype=release
+  -Dxwayland=enabled
+  -Dplugins=enabled
+  -Dlabnag=disabled
+  -Dman-pages=enabled
+  -Dnls=enabled
   -Dsystemd-session=auto
+)
+
+if [ "$BUNDLE_WLR" = "--bundle-wlroots" ]; then
+  MESON_ARGS+=(
+    --force-fallback-for=wlroots
+    -Dwlroots:default_library=shared
+    -Dwlroots:renderers=gles2,vulkan
+    -Dwlroots:xwayland=enabled
+    -Dwlroots:examples=false
+  )
+fi
+
+rm -rf "$BUILD_DIR"
+meson setup "$BUILD_DIR" "${MESON_ARGS[@]}"
 meson compile -C "$BUILD_DIR"
 
 test -x "${BUILD_DIR}/xeon"
@@ -34,6 +49,27 @@ DESTDIR="$STAGE_DIR" meson install -C "$BUILD_DIR" --no-rebuild
 install -Dm644 LICENSE "$STAGE_DIR/usr/share/doc/xeon/copyright"
 install -Dm644 README.md "$STAGE_DIR/usr/share/doc/xeon/README.md"
 install -Dm644 CHANGELOG.md "$STAGE_DIR/usr/share/doc/xeon/CHANGELOG.md"
+
+FX_SO="$(find "$STAGE_DIR/usr/lib" -name 'libxeon-fx.so' | head -n 1)"
+test -n "$FX_SO"
+
+SHLIB_TARGETS=("$STAGE_DIR/usr/bin/xeon" "$FX_SO")
+SHLIB_ARGS=()
+
+if [ "$BUNDLE_WLR" = "--bundle-wlroots" ]; then
+  PRIV_LIBDIR="$STAGE_DIR/usr/lib/${MULTIARCH}/xeon"
+  mkdir -p "$PRIV_LIBDIR"
+  find "$STAGE_DIR/usr/lib" -maxdepth 2 -name 'libwlroots-0.20.so*' \
+    -exec mv -v {} "$PRIV_LIBDIR/" \;
+  # Remove wlroots dev headers/pkgconfig so the package never conflicts with system wlroots
+  rm -rf "$STAGE_DIR/usr/include" "$STAGE_DIR/usr/lib/${MULTIARCH}/pkgconfig"
+  patchelf --set-rpath "\$ORIGIN/../lib/${MULTIARCH}/xeon" "$STAGE_DIR/usr/bin/xeon"
+  patchelf --set-rpath "\$ORIGIN/.." "$FX_SO"
+  BUNDLED_WLR="$(find "$PRIV_LIBDIR" -name 'libwlroots-0.20.so*' -type f | head -n 1)"
+  test -n "$BUNDLED_WLR"
+  SHLIB_TARGETS+=("$BUNDLED_WLR")
+  SHLIB_ARGS=(-l "$PRIV_LIBDIR" --ignore-missing-info)
+fi
 
 # Compute exact shared-library runtime dependencies via dpkg-shlibdeps
 mkdir -p debian
@@ -47,10 +83,7 @@ Package: xeon
 Architecture: any
 EOF
 
-FX_SO="$(find "$STAGE_DIR/usr/lib" -name 'libxeon-fx.so' | head -n 1)"
-test -n "$FX_SO"
-
-DEPS="$(dpkg-shlibdeps -O "$STAGE_DIR/usr/bin/xeon" "$FX_SO" \
+DEPS="$(dpkg-shlibdeps -O "${SHLIB_ARGS[@]}" "${SHLIB_TARGETS[@]}" \
   | sed -n 's/^shlibs:Depends=//p')"
 
 INSTALLED_SIZE="$(du -sk "$STAGE_DIR" | awk '{print $1}')"

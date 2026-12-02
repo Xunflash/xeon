@@ -39,7 +39,7 @@ jobs:
     needs: meta
     runs-on: ${{ matrix.runner }}
     container: ${{ matrix.image }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -48,41 +48,53 @@ jobs:
             image: ubuntu:26.04
             runner: ubuntu-24.04
             arch: amd64
+            bundle_wlr: '--bundle-wlroots'
           - distro: ubuntu26.04
             image: ubuntu:26.04
             runner: ubuntu-24.04-arm
             arch: arm64
+            bundle_wlr: '--bundle-wlroots'
           - distro: debian-testing
             image: debian:testing
             runner: ubuntu-24.04
             arch: amd64
+            bundle_wlr: ''
           - distro: debian-testing
             image: debian:testing
             runner: ubuntu-24.04-arm
             arch: arm64
+            bundle_wlr: ''
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install build dependencies
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends \
-            ca-certificates gcc meson ninja-build pkgconf dpkg-dev \
-            libwlroots-0.20-dev libwayland-dev wayland-protocols \
+          COMMON_DEPS="ca-certificates gcc meson ninja-build pkgconf dpkg-dev \
+            libwayland-dev libwayland-bin wayland-protocols \
             libxkbcommon-dev libxcb1-dev libxcb-ewmh-dev libxcb-icccm4-dev \
             libdrm-dev libxml2-dev libglib2.0-dev libcairo2-dev \
             libpango1.0-dev libinput-dev libpixman-1-dev libpng-dev \
             librsvg2-dev libsfdo-dev xwayland libvulkan-dev glslc \
-            scdoc gettext systemd-dev
+            scdoc gettext systemd-dev"
+          if [ -n "${{ matrix.bundle_wlr }}" ]; then
+            apt-get install -y --no-install-recommends $COMMON_DEPS \
+              git patchelf hwdata libseat-dev libdisplay-info-dev \
+              libliftoff-dev libgbm-dev libegl-dev libgles-dev liblcms2-dev \
+              libudev-dev libxcb-composite0-dev libxcb-dri3-dev \
+              libxcb-present-dev libxcb-render-util0-dev libxcb-res0-dev \
+              libxcb-shm0-dev libxcb-xfixes0-dev libxcb-xinput-dev
+          else
+            apt-get install -y --no-install-recommends $COMMON_DEPS \
+              libwlroots-0.20-dev
+          fi
 
       - name: Build .deb package
         run: |
           ./packaging/build-deb.sh "${{ needs.meta.outputs.tag }}" \
-            "${{ matrix.distro }}" dist
+            "${{ matrix.distro }}" dist ${{ matrix.bundle_wlr }}
 
       - name: Upload .deb artifact
         uses: actions/upload-artifact@v4
@@ -96,7 +108,7 @@ jobs:
     needs: meta
     runs-on: ${{ matrix.runner }}
     container: fedora:44
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -107,14 +119,12 @@ jobs:
             arch: aarch64
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install build dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-            git gcc gettext glslc meson ninja-build pkgconf-pkg-config \
-            rpm-build scdoc systemd-rpm-macros tar \
+            gcc gettext glslc meson ninja-build pkgconf-pkg-config \
+            rpm-build scdoc systemd-rpm-macros tar gzip \
             'pkgconfig(cairo)' 'pkgconfig(glib-2.0)' 'pkgconfig(libdrm)' \
             'pkgconfig(libinput)' 'pkgconfig(libpng)' 'pkgconfig(librsvg-2.0)' \
             'pkgconfig(libsfdo-basedir)' 'pkgconfig(libsfdo-desktop)' \
@@ -130,9 +140,9 @@ jobs:
           VER="${{ needs.meta.outputs.version }}"
           TOPDIR="$PWD/rpmbuild"
           mkdir -p "$TOPDIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} dist
-          git config --global --add safe.directory "$PWD"
-          git archive --format=tar.gz --prefix="xeon-${VER}/" HEAD \
-            -o "$TOPDIR/SOURCES/xeon-${VER}.tar.gz"
+          tar --exclude=.git --exclude=dist --exclude=rpmbuild \
+            --transform="s,^\.,xeon-${VER}," \
+            -czf "$TOPDIR/SOURCES/xeon-${VER}.tar.gz" .
           cp packaging/xeon.spec "$TOPDIR/SPECS/xeon.spec"
           rpmbuild -bb \
             --define "_topdir $TOPDIR" \
@@ -153,17 +163,15 @@ jobs:
     needs: meta
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Install build dependencies
         run: |
           pacman-key --init
           pacman -Syu --noconfirm
-          pacman -S --noconfirm --needed git meson ninja pkgconf gettext scdoc \
+          pacman -S --noconfirm --needed meson ninja pkgconf gettext scdoc \
             wlroots0.20 wayland wayland-protocols libxkbcommon libxcb \
             xcb-util-wm libdrm libxml2 glib2 cairo pango libinput pixman \
             libpng librsvg libsfdo xorg-xwayland vulkan-headers \
@@ -172,12 +180,12 @@ jobs:
       - name: Build .pkg.tar.zst package
         run: |
           VER="${{ needs.meta.outputs.version }}"
-          git config --global --add safe.directory "$PWD"
           useradd -m builder
           WORK=/tmp/arch-pkg
           mkdir -p "$WORK" dist
-          git archive --format=tar.gz --prefix="xeon-${VER}/" HEAD \
-            -o "$WORK/xeon-${VER}.tar.gz"
+          tar --exclude=.git --exclude=dist \
+            --transform="s,^\.,xeon-${VER}," \
+            -czf "$WORK/xeon-${VER}.tar.gz" .
           sed "s/^pkgver=.*/pkgver=${VER}/" packaging/PKGBUILD > "$WORK/PKGBUILD"
           chown -R builder:builder "$WORK"
           su - builder -c "cd '$WORK' && makepkg -f --noconfirm --nodeps"
