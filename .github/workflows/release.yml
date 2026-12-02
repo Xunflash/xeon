@@ -81,7 +81,7 @@ jobs:
             scdoc gettext systemd-dev"
           if [ -n "${{ matrix.bundle_wlr }}" ]; then
             apt-get install -y --no-install-recommends $COMMON_DEPS \
-              git patchelf hwdata libseat-dev libdisplay-info-dev \
+              git patchelf glslang-tools hwdata libseat-dev libdisplay-info-dev \
               libliftoff-dev libgbm-dev libegl-dev libgles-dev liblcms2-dev \
               libudev-dev libxcb-composite0-dev libxcb-dri3-dev \
               libxcb-present-dev libxcb-render-util0-dev libxcb-res0-dev \
