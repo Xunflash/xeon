@@ -1,0 +1,224 @@
+name: Release Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach packages to (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  meta:
+    name: Resolve Release Tag
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+  build-deb:
+    name: DEB (${{ matrix.distro }} / ${{ matrix.arch }})
+    needs: meta
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: ubuntu26.04
+            image: ubuntu:26.04
+            runner: ubuntu-24.04
+            arch: amd64
+          - distro: ubuntu26.04
+            image: ubuntu:26.04
+            runner: ubuntu-24.04-arm
+            arch: arm64
+          - distro: debian-testing
+            image: debian:testing
+            runner: ubuntu-24.04
+            arch: amd64
+          - distro: debian-testing
+            image: debian:testing
+            runner: ubuntu-24.04-arm
+            arch: arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates gcc meson ninja-build pkgconf dpkg-dev \
+            libwlroots-0.20-dev libwayland-dev wayland-protocols \
+            libxkbcommon-dev libxcb1-dev libxcb-ewmh-dev libxcb-icccm4-dev \
+            libdrm-dev libxml2-dev libglib2.0-dev libcairo2-dev \
+            libpango1.0-dev libinput-dev libpixman-1-dev libpng-dev \
+            librsvg2-dev libsfdo-dev xwayland libvulkan-dev glslc \
+            scdoc gettext systemd-dev
+
+      - name: Build .deb package
+        run: |
+          ./packaging/build-deb.sh "${{ needs.meta.outputs.tag }}" \
+            "${{ matrix.distro }}" dist
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.distro }}-${{ matrix.arch }}
+          path: dist/*.deb
+          if-no-files-found: error
+
+  build-rpm:
+    name: RPM (Fedora 44 / ${{ matrix.arch }})
+    needs: meta
+    runs-on: ${{ matrix.runner }}
+    container: fedora:44
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git gcc gettext glslc meson ninja-build pkgconf-pkg-config \
+            rpm-build scdoc systemd-rpm-macros tar \
+            'pkgconfig(cairo)' 'pkgconfig(glib-2.0)' 'pkgconfig(libdrm)' \
+            'pkgconfig(libinput)' 'pkgconfig(libpng)' 'pkgconfig(librsvg-2.0)' \
+            'pkgconfig(libsfdo-basedir)' 'pkgconfig(libsfdo-desktop)' \
+            'pkgconfig(libsfdo-icon)' 'pkgconfig(libxml-2.0)' \
+            'pkgconfig(pangocairo)' 'pkgconfig(pixman-1)' \
+            'pkgconfig(systemd)' 'pkgconfig(vulkan)' \
+            'pkgconfig(wayland-protocols)' 'pkgconfig(wayland-server)' \
+            'pkgconfig(wlroots-0.20)' 'pkgconfig(xcb)' 'pkgconfig(xcb-ewmh)' \
+            'pkgconfig(xcb-icccm)' 'pkgconfig(xkbcommon)' 'pkgconfig(xwayland)'
+
+      - name: Build .rpm package
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          TOPDIR="$PWD/rpmbuild"
+          mkdir -p "$TOPDIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} dist
+          git config --global --add safe.directory "$PWD"
+          git archive --format=tar.gz --prefix="xeon-${VER}/" HEAD \
+            -o "$TOPDIR/SOURCES/xeon-${VER}.tar.gz"
+          cp packaging/xeon.spec "$TOPDIR/SPECS/xeon.spec"
+          rpmbuild -bb \
+            --define "_topdir $TOPDIR" \
+            --define "xeon_version ${VER}" \
+            "$TOPDIR/SPECS/xeon.spec"
+          find "$TOPDIR/RPMS" -name 'xeon-*.rpm' ! -name '*debug*' -exec cp -v {} dist/ \;
+          ls -lh dist/
+
+      - name: Upload .rpm artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-fc44-${{ matrix.arch }}
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  build-arch:
+    name: Arch Linux (x86_64)
+    needs: meta
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed git meson ninja pkgconf gettext scdoc \
+            wlroots0.20 wayland wayland-protocols libxkbcommon libxcb \
+            xcb-util-wm libdrm libxml2 glib2 cairo pango libinput pixman \
+            libpng librsvg libsfdo xorg-xwayland vulkan-headers \
+            vulkan-icd-loader shaderc systemd
+
+      - name: Build .pkg.tar.zst package
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          git config --global --add safe.directory "$PWD"
+          useradd -m builder
+          WORK=/tmp/arch-pkg
+          mkdir -p "$WORK" dist
+          git archive --format=tar.gz --prefix="xeon-${VER}/" HEAD \
+            -o "$WORK/xeon-${VER}.tar.gz"
+          sed "s/^pkgver=.*/pkgver=${VER}/" packaging/PKGBUILD > "$WORK/PKGBUILD"
+          chown -R builder:builder "$WORK"
+          su - builder -c "cd '$WORK' && makepkg -f --noconfirm --nodeps"
+          cp -v "$WORK"/xeon-*.pkg.tar.zst dist/
+          ls -lh dist/
+
+      - name: Upload Arch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-x86_64
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [meta, build-deb, build-rpm, build-arch]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          ls -lh
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" release-assets/* \
+              --repo "${{ github.repository }}" \
+              --title "Xeon ${TAG}" \
+              --generate-notes
+          fi

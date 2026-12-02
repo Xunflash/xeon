@@ -57,5 +57,8 @@ if get_option('labnag').allowed()
   )
 endif
 
-clients = files('lab-sensible-terminal')
-install_data(clients, install_dir: get_option('bindir'))
+install_data(
+  'lab-sensible-terminal',
+  install_dir: get_option('bindir'),
+  rename: 'xeon-sensible-terminal',
+)

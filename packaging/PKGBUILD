@@ -1,0 +1,62 @@
+# Maintainer: Xeon Maintainers
+pkgname=xeon
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Vulkan-accelerated Wayland stacking compositor with hot-reloadable visual effects'
+arch=('x86_64' 'aarch64')
+url='https://xunflash.github.io/xeon/'
+license=('GPL-2.0-only')
+depends=(
+  'cairo'
+  'glib2'
+  'libdrm'
+  'libinput'
+  'libpng'
+  'librsvg'
+  'libsfdo'
+  'libxcb'
+  'libxkbcommon'
+  'libxml2'
+  'pango'
+  'pixman'
+  'vulkan-icd-loader'
+  'wayland'
+  'wlroots0.20'
+  'xcb-util-wm'
+)
+makedepends=(
+  'gettext'
+  'meson'
+  'ninja'
+  'pkgconf'
+  'scdoc'
+  'shaderc'
+  'systemd'
+  'vulkan-headers'
+  'wayland-protocols'
+  'xorg-xwayland'
+)
+optdepends=(
+  'xorg-xwayland: X11 application support'
+  'xdg-desktop-portal-wlr: screen sharing and portal support'
+)
+source=("xeon-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  meson setup "xeon-${pkgver}" build \
+    --prefix=/usr \
+    --buildtype=release \
+    -Dxwayland=enabled \
+    -Dplugins=enabled \
+    -Dlabnag=disabled \
+    -Dman-pages=enabled \
+    -Dnls=enabled \
+    -Dsystemd-session=enabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir" --no-rebuild
+  install -Dm644 "xeon-${pkgver}/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

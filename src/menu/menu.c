@@ -1013,7 +1013,7 @@ init_rootmenu(void)
 
 		item = item_create(menu, _("Terminal"), NULL, false);
 		struct action *action = item_add_action(item, "Execute");
-		action_arg_add_str(action, "command", "lab-sensible-terminal");
+		action_arg_add_str(action, "command", "xeon-sensible-terminal");
 
 		separator_create(menu, NULL);
 
