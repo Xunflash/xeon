@@ -6,15 +6,23 @@
 
 **A Vulkan-accelerated Wayland stacking compositor with hot-reloadable visual effects.**
 
+[![Website](https://img.shields.io/badge/Website-xunflash.github.io%2Fxeon-38bdf8.svg)](https://xunflash.github.io/xeon/)
+[![CI](https://github.com/Xunflash/xeon/actions/workflows/ci.yml/badge.svg)](https://github.com/Xunflash/xeon/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Xunflash/xeon?color=6366f1)](https://github.com/Xunflash/xeon/releases/latest)
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSE)
 [![wlroots 0.20](https://img.shields.io/badge/wlroots-0.20-informational.svg)](https://gitlab.freedesktop.org/wlroots/wlroots)
 [![Vulkan 1.1](https://img.shields.io/badge/Vulkan-1.1-red.svg)](https://www.vulkan.org/)
+
+**[Live Showcase & Interactive Demo](https://xunflash.github.io/xeon/)** · **[Download Packages](https://github.com/Xunflash/xeon/releases/latest)** · **[Plugin Docs](docs/PLUGINS.md)**
 
 </div>
 
 ---
 
-**Xeon** is a lightweight, Openbox-inspired Wayland stacking compositor forked from [labwc 0.20.3](https://github.com/labwc/labwc). It preserves `labwc`'s clean protocol support and XML configuration while introducing a minimal, hot-reloadable C plugin ABI and a native Vulkan 1.1 compositor effects plugin (`libxeon-fx.so`) built for high-refresh-rate displays.
+> [!NOTE]
+> **Project Status & Upstream Notice:** Xeon is a personal, experimental fork of [labwc 0.20.3](https://github.com/labwc/labwc) maintained on a best-effort basis without guarantees of long-term upstream tracking. Please report issues regarding Xeon or `libxeon-fx.so` in [this repository's issue tracker](https://github.com/Xunflash/xeon/issues) — **not** to upstream `labwc`.
+
+**Xeon** is a lightweight, Openbox-inspired Wayland stacking compositor forked from `labwc 0.20.3`. It preserves `labwc`'s clean protocol support and XML configuration while introducing a minimal, hot-reloadable C plugin ABI and a native Vulkan 1.1 compositor effects plugin (`libxeon-fx.so`) built for high-refresh-rate displays.
 
 ## Highlights
 
@@ -31,7 +39,21 @@
   - Graceful fallback to stock `wlr_scene` rendering during session locks (`ext-session-lock`), magnifier usage, or when running without Vulkan.
 - **Seamless `labwc` Compatibility**
   - Reads `~/.config/xeon/rc.xml` and automatically falls back to `~/.config/labwc/rc.xml` if present.
+  - Installs cleanly side-by-side with `labwc` without file conflicts.
   - Preserves upstream Wayland protocols (`wlr-layer-shell`, `ext-foreign-toplevel`, `wlr-foreign-toplevel`, `ext-workspace`, `wlr-screencopy`, `ext-session-lock`, XWayland) untouched in core.
+
+## Prebuilt Packages
+
+Prebuilt native packages (including `xeon`, `libxeon-fx.so`, session entries, and `SHA256SUMS.txt`) are automatically built by GitHub Actions and published on [GitHub Releases](https://github.com/Xunflash/xeon/releases/latest):
+
+| Distribution | Format | Architectures | Install Command |
+| --- | --- | --- | --- |
+| **Ubuntu 26.04 LTS** | `.deb` | `amd64`, `arm64` | `sudo apt install ./xeon_*_ubuntu26.04_*.deb` |
+| **Debian Testing** | `.deb` | `amd64`, `arm64` | `sudo apt install ./xeon_*_debian-testing_*.deb` |
+| **Fedora 44** | `.rpm` | `x86_64`, `aarch64` | `sudo dnf install ./xeon-*.fc44.*.rpm` |
+| **Arch Linux** | `.pkg.tar.zst` | `x86_64` | `sudo pacman -U ./xeon-*-x86_64.pkg.tar.zst` |
+
+Packaging recipes for local builds are also included under [`packaging/`](packaging/).
 
 ## Architecture
 
@@ -74,7 +96,7 @@ sudo pacman -S --needed base-devel meson ninja pkgconf wlroots0.20 \
 </details>
 
 <details>
-<summary>Debian / Ubuntu (Testing / Unstable / wlroots 0.20)</summary>
+<summary>Debian Testing / Ubuntu 26.04+</summary>
 
 ```sh
 sudo apt install meson ninja-build pkgconf libwlroots-0.20-dev \
@@ -88,14 +110,14 @@ sudo apt install meson ninja-build pkgconf libwlroots-0.20-dev \
 </details>
 
 <details>
-<summary>Fedora</summary>
+<summary>Fedora 44+</summary>
 
 ```sh
-sudo dnf install meson ninja-build pkgconf wlroots-devel \
+sudo dnf install meson ninja-build pkgconf-pkg-config 'pkgconfig(wlroots-0.20)' \
   wayland-protocols-devel libxml2-devel glib2-devel cairo-devel \
   pango-devel libinput-devel libxkbcommon-devel libdrm-devel \
   pixman-devel libpng-devel librsvg2-devel libsfdo-devel \
-  xorg-x11-server-Xwayland vulkan-loader-devel glslc scdoc
+  xorg-x11-server-Xwayland vulkan-loader-devel glslc scdoc gettext
 ```
 
 </details>
@@ -166,6 +188,7 @@ WLR_RENDERER=vulkan XEON_FX_PROFILE=1 xeon -V
 
 ## Documentation
 
+- [Live Website & Interactive Demo](https://xunflash.github.io/xeon/)
 - [Plugin System & `xeon-fx` Option Reference](docs/PLUGINS.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing Guide](CONTRIBUTING.md)
