@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="xeon-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="xeon-blade-a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="xeon-blade-b" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#xeon-bg)" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="4"/>
+  <path d="M 64 60 L 104 60 L 192 196 L 152 196 Z" fill="url(#xeon-blade-a)"/>
+  <path d="M 192 60 L 152 60 L 64 196 L 104 196 Z" fill="url(#xeon-blade-b)" fill-opacity="0.88"/>
+  <path d="M 116 110 L 140 110 L 140 146 L 116 146 Z" fill="#ffffff" fill-opacity="0.22" transform="rotate(45 128 128)"/>
+</svg>
