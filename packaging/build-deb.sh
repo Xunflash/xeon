@@ -68,8 +68,10 @@ if [ "$BUNDLE_WLR" = "--bundle-wlroots" ]; then
   BUNDLED_WLR="$(find "$PRIV_LIBDIR" -name 'libwlroots-0.20.so*' -type f | head -n 1)"
   test -n "$BUNDLED_WLR"
   SHLIB_TARGETS+=("$BUNDLED_WLR")
-  SHLIB_ARGS=(-l "$PRIV_LIBDIR" --ignore-missing-info)
+  SHLIB_ARGS=("-l${PRIV_LIBDIR}" --ignore-missing-info)
 fi
+
+mkdir -p "$STAGE_DIR/DEBIAN"
 
 # Compute exact shared-library runtime dependencies via dpkg-shlibdeps
 mkdir -p debian
