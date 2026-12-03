@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="data/xeon.svg" alt="Xeon logo" width="96" height="96" />
+<img src="data/xeon.svg" alt="Xeon logo" width="92" height="92" />
 
 # Xeon
 
@@ -10,50 +10,183 @@
 [![CI](https://github.com/Xunflash/xeon/actions/workflows/ci.yml/badge.svg)](https://github.com/Xunflash/xeon/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Xunflash/xeon?color=6366f1)](https://github.com/Xunflash/xeon/releases/latest)
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSE)
-[![wlroots 0.20](https://img.shields.io/badge/wlroots-0.20-informational.svg)](https://gitlab.freedesktop.org/wlroots/wlroots)
-[![Vulkan 1.1](https://img.shields.io/badge/Vulkan-1.1-red.svg)](https://www.vulkan.org/)
 
-**[Live Showcase & Interactive Demo](https://xunflash.github.io/xeon/)** · **[Download Packages](https://github.com/Xunflash/xeon/releases/latest)** · **[Plugin Docs](docs/PLUGINS.md)**
+**[Live Interactive Demo](https://xunflash.github.io/xeon/)** · **[Download Releases](https://github.com/Xunflash/xeon/releases/latest)** · **[Plugin Reference](docs/PLUGINS.md)**
 
 </div>
 
 ---
 
-> [!NOTE]
-> **Project Status & Upstream Notice:** Xeon is a personal, experimental fork of [labwc 0.20.3](https://github.com/labwc/labwc) maintained on a best-effort basis without guarantees of long-term upstream tracking. Please report issues regarding Xeon or `libxeon-fx.so` in [this repository's issue tracker](https://github.com/Xunflash/xeon/issues) — **not** to upstream `labwc`.
+**Xeon** is a lightweight, Openbox-inspired Wayland stacking compositor built on `wlroots 0.20` and forked from `labwc 0.20.3`. It keeps `labwc`'s clean XML configuration and Wayland protocol stack intact while adding a hot-reloadable C plugin ABI and a native Vulkan 1.1 visual effects plugin (`libxeon-fx.so`) designed for crisp, high-refresh-rate desktops.
 
-**Xeon** is a lightweight, Openbox-inspired Wayland stacking compositor forked from `labwc 0.20.3`. It preserves `labwc`'s clean protocol support and XML configuration while introducing a minimal, hot-reloadable C plugin ABI and a native Vulkan 1.1 compositor effects plugin (`libxeon-fx.so`) built for high-refresh-rate displays.
+## Features
 
-## Highlights
+| Area | What Xeon Adds |
+| --- | --- |
+| **Blur & Liquid Glass** | Multi-pass Dual Kawase frosted blur, optical edge refraction, chromatic dispersion, specular rim lighting, and alpha-masked layer-shell blur for floating bars and docks. |
+| **Corners & Shadows** | Anti-aliased analytical SDF rounding on all 4 corners (SSD + CSD) and exterior-only hollow Gaussian drop shadows without interior overdraw. |
+| **120 Hz Spring Physics** | Critically damped spring animations for open/close ghosts, minimize, maximize/tile/unsnap morphing, interactive drag lift & tilt inertia, crisp 1:1 edge resizing, and snap previews. |
+| **Deck Carousel Alt+Tab** | Hardware-accelerated live-thumbnail window switcher with frosted backdrop dimming and pointer selection. |
+| **Zero-Blit Vulkan Pipeline** | Shares wlroots' `VkDevice` for direct-to-swapchain DMA-BUF presentation, dirty-rect blur reuse, opaque occlusion culling, and `VK_QUERY_TYPE_TIMESTAMP` GPU profiling. |
+| **Hot-Reloadable Plugins** | Per-generation `.so` staging under `$XDG_RUNTIME_DIR` lets you rebuild and reload plugins live via `xeon --reconfigure` or `SIGHUP`, with automatic fallback on lock screens or non-Vulkan backends. |
+| **`labwc` Compatibility** | Reads `~/.config/xeon/rc.xml` with automatic fallback to `~/.config/labwc/rc.xml`, and installs side-by-side with `labwc` with zero file conflicts. |
 
-- **Native Vulkan 1.1 Effects (`libxeon-fx.so`)**
-  - **Dual Kawase Frosted Blur & Liquid Glass** — multi-pass mip-chain blur with optical edge refraction, chromatic dispersion, specular rim highlights, saturation boost, and surface-alpha-masked layer-shell blur (for floating bars, docks, and notifications).
-  - **Analytical SDF Corner Rounding & Hollow Gaussian Shadows** — crisp anti-aliased rounding on all 4 corners (for both SSD and CSD windows) and exterior-only analytical Gaussian shadows that avoid interior overdraw.
-  - **120 Hz Spring Animations** — critically damped spring physics for open/close, minimize/unminimize, maximize/tile/unsnap morphing, interactive drag lift/tilt/inertia, crisp 1:1 edge resizing, and glass snap-zone previews.
-  - **Deck Carousel Alt+Tab Switcher** — hardware-accelerated live-thumbnail window deck with frosted backdrop dimming, smooth focus transitions, and pointer interaction.
-- **High-Refresh-Rate GPU Pipeline**
-  - Direct-to-swapchain zero-blit rendering sharing wlroots' Vulkan device (`WLR_RENDERER=vulkan`) with zero-copy DMA-BUF presentation.
-  - Dirty-rect blur reuse, multi-window opaque occlusion culling, pinned buffer lifetime tracking across frames in flight, and built-in `VK_QUERY_TYPE_TIMESTAMP` hardware GPU profiling (`XEON_FX_PROFILE=1`).
-- **Hot-Reloadable C Plugin ABI**
-  - Plugins are staged per generation under `$XDG_RUNTIME_DIR/xeon-plugins-<pid>/` before `dlopen()`, allowing rebuild-and-reload via `xeon --reconfigure`, `SIGHUP`, or the `ReloadPlugins` action without restarting your Wayland session.
-  - Graceful fallback to stock `wlr_scene` rendering during session locks (`ext-session-lock`), magnifier usage, or when running without Vulkan.
-- **Seamless `labwc` Compatibility**
-  - Reads `~/.config/xeon/rc.xml` and automatically falls back to `~/.config/labwc/rc.xml` if present.
-  - Installs cleanly side-by-side with `labwc` without file conflicts.
-  - Preserves upstream Wayland protocols (`wlr-layer-shell`, `ext-foreign-toplevel`, `wlr-foreign-toplevel`, `ext-workspace`, `wlr-screencopy`, `ext-session-lock`, XWayland) untouched in core.
+## Installation
 
-## Prebuilt Packages
+### Option 1: Prebuilt Packages (Recommended)
 
-Prebuilt native packages (including `xeon`, `libxeon-fx.so`, session entries, and `SHA256SUMS.txt`) are automatically built by GitHub Actions and published on [GitHub Releases](https://github.com/Xunflash/xeon/releases/latest):
+Native packages (including `xeon`, `libxeon-fx.so`, session files, icons, and `man xeon`) are built automatically for `x86_64` and `ARM64` on every [GitHub Release](https://github.com/Xunflash/xeon/releases/latest).
 
-| Distribution | Format | Architectures | Install Command |
-| --- | --- | --- | --- |
-| **Ubuntu 26.04 LTS** | `.deb` | `amd64`, `arm64` | `sudo apt install ./xeon_*_ubuntu26.04_*.deb` |
-| **Debian Testing** | `.deb` | `amd64`, `arm64` | `sudo apt install ./xeon_*_debian-testing_*.deb` |
-| **Fedora 44** | `.rpm` | `x86_64`, `aarch64` | `sudo dnf install ./xeon-*.fc44.*.rpm` |
-| **Arch Linux** | `.pkg.tar.zst` | `x86_64` | `sudo pacman -U ./xeon-*-x86_64.pkg.tar.zst` |
+1. Download the package matching your distro and CPU architecture from [Releases](https://github.com/Xunflash/xeon/releases/latest) (plus `SHA256SUMS.txt` if you want to verify integrity):
 
-Packaging recipes for local builds are also included under [`packaging/`](packaging/).
+   ```sh
+   # Optional: verify checksum after downloading
+   sha256sum --ignore-missing -c SHA256SUMS.txt
+   ```
+
+2. Install using your distribution's package manager:
+
+   - **Ubuntu 26.04 LTS** (`amd64` / `arm64`, bundles private `libwlroots-0.20` — no PPA required):
+     ```sh
+     sudo apt install ./xeon_*_ubuntu26.04_*.deb
+     ```
+   - **Debian Testing** (`amd64` / `arm64`):
+     ```sh
+     sudo apt install ./xeon_*_debian-testing_*.deb
+     ```
+   - **Fedora 44** (`x86_64` / `aarch64`):
+     ```sh
+     sudo dnf install ./xeon-*.fc44.*.rpm
+     ```
+   - **Arch Linux** (`x86_64`):
+     ```sh
+     sudo pacman -U ./xeon-*-x86_64.pkg.tar.zst
+     ```
+
+Local packaging recipes (`build-deb.sh`, `xeon.spec`, `PKGBUILD`) are also available in [`packaging/`](packaging/).
+
+### Option 2: Build from Source
+
+Xeon requires `wlroots 0.20` plus standard `labwc` dependencies. To build `libxeon-fx.so`, also install Vulkan headers (`libvulkan-dev` / `vulkan-headers`) and `glslc` (`shaderc`).
+
+<details>
+<summary>Install build dependencies (Arch / Debian &amp; Ubuntu / Fedora)</summary>
+
+**Arch Linux:**
+```sh
+sudo pacman -S --needed base-devel meson ninja pkgconf wlroots0.20 \
+  wayland-protocols libxml2 glib2 cairo pango libinput libxkbcommon \
+  libdrm pixman libpng librsvg libsfdo xorg-xwayland \
+  vulkan-headers vulkan-icd-loader shaderc scdoc
+```
+
+**Debian Testing / Ubuntu 26.04+:**
+```sh
+sudo apt install meson ninja-build pkgconf libwlroots-0.20-dev \
+  wayland-protocols libxml2-dev libglib2.0-dev libcairo2-dev \
+  libpango1.0-dev libinput-dev libxkbcommon-dev libdrm-dev \
+  libpixman-1-dev libpng-dev librsvg2-dev libsfdo-dev \
+  libxcb1-dev libxcb-ewmh-dev libxcb-icccm4-dev xwayland \
+  libvulkan-dev glslc scdoc gettext
+```
+
+**Fedora 44+:**
+```sh
+sudo dnf install meson ninja-build pkgconf-pkg-config 'pkgconfig(wlroots-0.20)' \
+  wayland-protocols-devel libxml2-devel glib2-devel cairo-devel \
+  pango-devel libinput-devel libxkbcommon-devel libdrm-devel \
+  pixman-devel libpng-devel librsvg2-devel libsfdo-devel \
+  xorg-x11-server-Xwayland vulkan-loader-devel glslc scdoc gettext
+```
+
+</details>
+
+Compile and install with Meson:
+
+```sh
+git clone https://github.com/Xunflash/xeon.git
+cd xeon
+meson setup build --buildtype=release
+meson compile -C build
+sudo meson install -C build
+```
+
+<details>
+<summary>Run unit tests</summary>
+
+```sh
+meson setup build-test -Dtest=enabled
+meson compile -C build-test
+meson test -C build-test --print-errorlogs
+```
+
+</details>
+
+## Getting Started
+
+### 1. Enable the Vulkan Effects Plugin
+
+Create `~/.config/xeon/rc.xml` (if you already use `labwc`, Xeon automatically falls back to `~/.config/labwc/rc.xml` when `~/.config/xeon/` doesn't exist):
+
+```xml
+<?xml version="1.0"?>
+<labwc_config>
+  <plugins enabled="yes">
+    <plugin name="fx" enabled="yes">
+      <option name="blur">yes</option>
+      <option name="blur_passes">3</option>
+      <option name="blur_offset">2.0</option>
+      <option name="liquid_glass">yes</option>
+      <option name="glass_mode">dark</option>
+      <option name="corner_radius">12</option>
+      <option name="shadows">yes</option>
+      <option name="animations">yes</option>
+      <option name="switcher">yes</option>
+    </plugin>
+  </plugins>
+</labwc_config>
+```
+
+See [docs/PLUGINS.md](docs/PLUGINS.md) for the complete list of blur, Liquid Glass, shadow, spring animation, and switcher options.
+
+### 2. Enable Vulkan & Launch Xeon
+
+`libxeon-fx.so` requires wlroots' Vulkan renderer (`WLR_RENDERER=vulkan`). Without it, Xeon runs cleanly with stock `wlr_scene` rendering.
+
+- **Display Manager (SDDM / GDM / LightDM / greetd):**
+  Add `WLR_RENDERER=vulkan` to `~/.config/xeon/environment`:
+  ```sh
+  mkdir -p ~/.config/xeon
+  echo 'WLR_RENDERER=vulkan' >> ~/.config/xeon/environment
+  ```
+  Then choose **Xeon** on your login screen.
+
+- **From a TTY (or nested inside an existing Wayland desktop to try it safely):**
+  ```sh
+  WLR_RENDERER=vulkan xeon
+  ```
+
+### 3. Hot-Reload & GPU Profiling
+
+Reload configuration and recompiled plugins live without ending your session:
+
+```sh
+xeon --reconfigure
+```
+
+Or bind a shortcut in `rc.xml` to hot-reload plugins only:
+
+```xml
+<keybind key="W-S-r">
+  <action name="ReloadPlugins" />
+</keybind>
+```
+
+To inspect per-second Vulkan hardware GPU timestamps (`VK_QUERY_TYPE_TIMESTAMP`) and CPU frame times:
+
+```sh
+WLR_RENDERER=vulkan XEON_FX_PROFILE=1 xeon -V
+```
 
 ## Architecture
 
@@ -73,129 +206,16 @@ Packaging recipes for local builds are also included under [`packaging/`](packag
 +----------------------------------------------------------------------+
 ```
 
-## Building from Source
-
-### Dependencies
-
-Core compositor dependencies match `labwc 0.20.3` (`wlroots-0.20`, `wayland-server`, `wayland-protocols`, `libxml-2.0`, `glib-2.0`, `cairo`, `pangocairo`, `libinput`, `xkbcommon`, `libdrm`, `pixman-1`, `libpng`, `librsvg-2.0`, `libsfdo`).
-
-To build `libxeon-fx.so`, also install:
-- **Vulkan headers & loader** (`vulkan-headers`, `vulkan-icd-loader` / `libvulkan-dev`)
-- **GLSL-to-SPIR-V compiler** (`glslc` from `shaderc`)
-
-<details>
-<summary>Arch Linux</summary>
-
-```sh
-sudo pacman -S --needed base-devel meson ninja pkgconf wlroots0.20 \
-  wayland-protocols libxml2 glib2 cairo pango libinput libxkbcommon \
-  libdrm pixman libpng librsvg libsfdo xorg-xwayland \
-  vulkan-headers vulkan-icd-loader shaderc scdoc
-```
-
-</details>
-
-<details>
-<summary>Debian Testing / Ubuntu 26.04+</summary>
-
-```sh
-sudo apt install meson ninja-build pkgconf libwlroots-0.20-dev \
-  wayland-protocols libxml2-dev libglib2.0-dev libcairo2-dev \
-  libpango1.0-dev libinput-dev libxkbcommon-dev libdrm-dev \
-  libpixman-1-dev libpng-dev librsvg2-dev libsfdo-dev \
-  libxcb1-dev libxcb-ewmh-dev libxcb-icccm4-dev xwayland \
-  libvulkan-dev glslc scdoc gettext
-```
-
-</details>
-
-<details>
-<summary>Fedora 44+</summary>
-
-```sh
-sudo dnf install meson ninja-build pkgconf-pkg-config 'pkgconfig(wlroots-0.20)' \
-  wayland-protocols-devel libxml2-devel glib2-devel cairo-devel \
-  pango-devel libinput-devel libxkbcommon-devel libdrm-devel \
-  pixman-devel libpng-devel librsvg2-devel libsfdo-devel \
-  xorg-x11-server-Xwayland vulkan-loader-devel glslc scdoc gettext
-```
-
-</details>
-
-### Build & Install
-
-```sh
-meson setup build --buildtype=release
-meson compile -C build
-sudo meson install -C build
-```
-
-Run unit tests with:
-
-```sh
-meson setup build-test -Dtest=enabled
-meson compile -C build-test
-meson test -C build-test --print-errorlogs
-```
-
-## Quick Start
-
-1. Enable Vulkan rendering in your session environment (`~/.config/xeon/environment` or launch command):
-
-   ```sh
-   WLR_RENDERER=vulkan xeon
-   ```
-
-2. Enable the `fx` plugin in `~/.config/xeon/rc.xml`:
-
-   ```xml
-   <plugins enabled="yes">
-     <plugin name="fx" enabled="yes">
-       <option name="blur">yes</option>
-       <option name="blur_passes">3</option>
-       <option name="blur_offset">2.0</option>
-       <option name="liquid_glass">yes</option>
-       <option name="glass_mode">dark</option>
-       <option name="corner_radius">12</option>
-       <option name="shadows">yes</option>
-       <option name="animations">yes</option>
-       <option name="switcher">yes</option>
-     </plugin>
-   </plugins>
-   ```
-
-3. Hot-reload plugins and configuration at any time without ending your session:
-
-   ```sh
-   xeon --reconfigure
-   ```
-
-   Or bind `ReloadPlugins` in `rc.xml` to reload only plugins:
-
-   ```xml
-   <keybind key="W-S-r">
-     <action name="ReloadPlugins" />
-   </keybind>
-   ```
-
-## GPU Profiling
-
-Set `XEON_FX_PROFILE=1` to emit per-second hardware GPU timestamp (`VK_QUERY_TYPE_TIMESTAMP`) and CPU frame-time breakdowns (`fps`, `drops`, `gpu_ms`, `cpu_ms`, blur pass counts, and draw counts) to `xeon`'s log output:
-
-```sh
-WLR_RENDERER=vulkan XEON_FX_PROFILE=1 xeon -V
-```
-
 ## Documentation
 
-- [Live Website & Interactive Demo](https://xunflash.github.io/xeon/)
+- [Interactive Website](https://xunflash.github.io/xeon/)
 - [Plugin System & `xeon-fx` Option Reference](docs/PLUGINS.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
 
-## Attribution & License
+## Credits & License
 
-Xeon is forked from [labwc](https://github.com/labwc/labwc) (`0.20.3`) and builds on top of [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots). All upstream copyright notices and git history are preserved.
+Xeon is forked from [labwc](https://github.com/labwc/labwc) (`0.20.3`) and built on [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots), preserving upstream git history and copyright notices. It is maintained independently on a best-effort basis — please file Xeon-related issues in [this repository](https://github.com/Xunflash/xeon/issues) rather than upstream `labwc`.
 
-Licensed under the **GNU General Public License v2.0 only (`GPL-2.0-only`)**. See [LICENSE](LICENSE) for full details.
+Licensed under **GNU General Public License v2.0 only (`GPL-2.0-only`)**. See [LICENSE](LICENSE).
